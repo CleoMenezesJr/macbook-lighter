@@ -5,10 +5,13 @@ SYSCONFDIR = $(DESTDIR)/etc
 SYSTEMDUSERDIR = $(DESTDIR)$(PREFIX)/lib/systemd/user
 EXTENSIONDIR = $(DESTDIR)$(PREFIX)/share/gnome-shell/extensions/macbook-lighter@cleomenezesjr.github.io
 
-.PHONY: all install install-scripts install-service install-config install-extension
+.PHONY: all test install install-scripts install-service install-config install-extension
 
 all:
 	@echo "Nothing to build. Run 'make install' to deploy."
+
+test:
+	bash tests/ambient.sh
 
 install: install-scripts install-service install-config install-extension
 

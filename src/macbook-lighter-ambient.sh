@@ -21,6 +21,8 @@ power_file=/sys/class/power_supply/ADP1/online
 EXT_NAME=org.gnome.Shell.Extensions.MacbookLighter
 EXT_PATH=/org/gnome/Shell/Extensions/MacbookLighter
 
+kbd_bias_file=${XDG_RUNTIME_DIR:-/run/user/$UID}/macbook-lighter-kbd-bias
+
 #####################################################
 # Settings
 [ -f /etc/macbook-lighter.conf ] && source /etc/macbook-lighter.conf
@@ -50,7 +52,10 @@ ambient=-1          # committed ambient level (0-100), -1 until the first poll
 brighten_count=0
 dim_count=0
 screen_written=-1   # last level written to sysfs (non-GNOME fallback only)
-kbd_level=-1        # last keyboard level applied
+kbd_level=-1        # last keyboard level seen or applied, -1 until the first poll
+kbd_awake=-1        # last keyboard level applied while the user was active
+kbd_bias=0          # user's offset from the ambient level, -100 = switched off
+[ -f "$kbd_bias_file" ] && kbd_bias=$(< "$kbd_bias_file")
 
 function log {
     if $ML_DEBUG; then echo "$*"; fi
@@ -203,16 +208,55 @@ function apply_screen {
     fade "$screen_dir/brightness" "$from" "$to"
 }
 
+function gnome_kbd {
+    # GNOME's keyboard brightness (%), the value behind the Quick Settings slider
+    local call=$1
+    shift
+    gdbus call --session --dest org.gnome.SettingsDaemon.Power \
+        --object-path /org/gnome/SettingsDaemon/Power \
+        --method "org.freedesktop.DBus.Properties.$call" \
+        org.gnome.SettingsDaemon.Power.Keyboard Brightness "$@" 2>/dev/null
+}
+
+function kbd_current {
+    local out max
+    out=$(gnome_kbd Get)   # "(<50>,)", negative when GNOME has no keyboard backlight
+    if [[ $out =~ [\<]([0-9]+)[\>] ]]; then
+        echo "${BASH_REMATCH[1]}"
+        return
+    fi
+    max=$(< "$kbd_dir/max_brightness")
+    echo $(( ($(< "$kbd_dir/brightness") * 100 + max / 2) / max ))
+}
+
+function learn_kbd_bias {
+    # A level the daemon did not set is the user's (slider, keys, CLI): keep its
+    # offset from the ambient level. Off is kept as off whatever the light.
+    # kbd_awake is excluded because GNOME restores it by itself after idle.
+    local now
+    now=$(kbd_current)
+    if (( kbd_level >= 0 && now != kbd_level && now != kbd_awake )); then
+        kbd_bias=$(( now == 0 ? -100 : now - $(kbd_level_for_ambient) ))
+        echo "$kbd_bias" > "$kbd_bias_file"
+        log "kbd: set to $now% by the user (bias $kbd_bias)"
+    fi
+    kbd_level=$now
+}
+
 function apply_kbd {
     local level=$1 max raw
     (( level == kbd_level )) && return
-    max=$(< "$kbd_dir/max_brightness")
-    raw=$(( max * level / 100 ))
-    log "kbd: $level% ($raw/$max)"
-    gdbus call --system --dest org.freedesktop.UPower \
-        --object-path /org/freedesktop/UPower/KbdBacklight \
-        --method org.freedesktop.UPower.KbdBacklight.SetBrightness "$raw" \
-        >/dev/null 2>&1 || echo "$raw" > "$kbd_dir/brightness"
+    log "kbd: $level%"
+    # GNOME ignores changes made directly through UPower, which would leave the
+    # slider behind and make it skip levels it believes are already set.
+    if ! gnome_kbd Set "<int32 $level>" >/dev/null; then
+        max=$(< "$kbd_dir/max_brightness")
+        raw=$(( max * level / 100 ))
+        gdbus call --system --dest org.freedesktop.UPower \
+            --object-path /org/freedesktop/UPower/KbdBacklight \
+            --method org.freedesktop.UPower.KbdBacklight.SetBrightness "$raw" \
+            >/dev/null 2>&1 || echo "$raw" > "$kbd_dir/brightness"
+    fi
     kbd_level=$level
 }
 
@@ -238,10 +282,15 @@ function update {
     $ML_AUTO_SCREEN && apply_screen "$(screen_level)"
 
     if $ML_AUTO_KBD; then
-        if (( ML_KBD_TIMEOUT > 0 )) && (( $(idle_seconds) >= ML_KBD_TIMEOUT )); then
+        local idle
+        idle=$(idle_seconds)
+        # A user change implies recent input; GNOME also blanks the keyboard on idle
+        (( idle < ${ML_INTERVAL%.*} + 5 )) && learn_kbd_bias
+        if (( ML_KBD_TIMEOUT > 0 && idle >= ML_KBD_TIMEOUT )); then
             apply_kbd 0
         else
-            apply_kbd "$(kbd_level_for_ambient)"
+            kbd_awake=$(clamp $(( $(kbd_level_for_ambient) + kbd_bias )) 0 100)
+            apply_kbd "$kbd_awake"
         fi
     fi
 }

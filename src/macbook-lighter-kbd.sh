@@ -34,7 +34,12 @@ kbd_set() {
         return
     fi
 
-    # Through UPower, so GNOME's keyboard brightness stays in sync
+    # Through GNOME, so the Quick Settings slider stays in sync; elsewhere UPower
+    /usr/bin/gdbus call --session --dest org.gnome.SettingsDaemon.Power \
+        --object-path /org/gnome/SettingsDaemon/Power \
+        --method org.freedesktop.DBus.Properties.Set \
+        org.gnome.SettingsDaemon.Power.Keyboard Brightness "<int32 $pct>" \
+        >/dev/null 2>&1 ||
     /usr/bin/gdbus call --system --dest org.freedesktop.UPower \
         --object-path /org/freedesktop/UPower/KbdBacklight \
         --method org.freedesktop.UPower.KbdBacklight.SetBrightness "$raw" \
