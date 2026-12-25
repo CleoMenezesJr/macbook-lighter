@@ -23,13 +23,16 @@ brightness slider (and the backlight with it) in real time. Its icon becomes a t
 and automatic brightness, like the volume mute button. Moving the slider while automatic is on sets
 an offset on top of the ambient level. Without GNOME Shell the daemon writes sysfs directly.
 
-The keyboard backlight is set through UPower, falling back to sysfs, and turns off after
-`ML_KBD_TIMEOUT` seconds of inactivity.
+The keyboard backlight is set through GNOME, so the Quick Settings slider follows it, falling back to
+UPower and sysfs elsewhere. Moving that slider sets an offset on top of the ambient level, and
+switching the keyboard off keeps it off until you raise it again; both last until you log out. It
+also turns off after `ML_KBD_TIMEOUT` seconds of inactivity.
 
 ## Dependencies
 
 - `systemd` — user service management
-- `gdbus` (glib2) — talks to the GNOME extension, Mutter's idle monitor and UPower
+- `gdbus` (glib2) — talks to the GNOME extension, Mutter's idle monitor,
+  GNOME Settings Daemon and UPower
 - `awk` — floating point math for the sensor smoothing
 - GNOME Shell 50+ for the Quick Settings integration (optional)
 
