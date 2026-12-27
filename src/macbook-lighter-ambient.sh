@@ -249,7 +249,8 @@ function apply_kbd {
     log "kbd: $level%"
     # GNOME ignores changes made directly through UPower, which would leave the
     # slider behind and make it skip levels it believes are already set.
-    if ! gnome_kbd Set "<int32 $level>" >/dev/null; then
+    # Without a keyboard GNOME accepts Set and does nothing, so check Get first.
+    if ! { gnome_kbd Get | grep -q '<[0-9]' && gnome_kbd Set "<int32 $level>" >/dev/null; }; then
         max=$(< "$kbd_dir/max_brightness")
         raw=$(( max * level / 100 ))
         gdbus call --system --dest org.freedesktop.UPower \
@@ -288,7 +289,7 @@ function update {
         (( idle < ${ML_INTERVAL%.*} + 5 )) && learn_kbd_bias
         if (( ML_KBD_TIMEOUT > 0 && idle >= ML_KBD_TIMEOUT )); then
             apply_kbd 0
-        else
+        elif (( idle < ${ML_INTERVAL%.*} + 5 )); then   # leave GNOME's idle dimming alone
             kbd_awake=$(clamp $(( $(kbd_level_for_ambient) + kbd_bias )) 0 100)
             apply_kbd "$kbd_awake"
         fi

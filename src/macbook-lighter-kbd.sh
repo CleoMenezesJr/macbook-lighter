@@ -3,7 +3,7 @@ set -e
 
 dir='/sys/class/leds/smc::kbd_backlight'
 max=$(< "$dir/max_brightness")
-current=$(( $(< "$dir/brightness") * 100 / max ))
+current=$(( ($(< "$dir/brightness") * 100 + max / 2) / max ))
 
 kbd_help () {
     echo 'Usage: macbook-lighter-kbd <OPTION> [PCT]'
@@ -25,6 +25,15 @@ kbd_help () {
     echo '  macbook-lighter-kbd --max'
 }
 
+gnome_kbd() {
+    local call=$1
+    shift
+    /usr/bin/gdbus call --session --dest org.gnome.SettingsDaemon.Power \
+        --object-path /org/gnome/SettingsDaemon/Power \
+        --method "org.freedesktop.DBus.Properties.$call" \
+        org.gnome.SettingsDaemon.Power.Keyboard Brightness "$@" 2>/dev/null
+}
+
 kbd_set() {
     local pct=$(( $1 < 0 ? 0 : $1 > 100 ? 100 : $1 ))
     local raw=$(( max * pct / 100 ))
@@ -34,12 +43,9 @@ kbd_set() {
         return
     fi
 
-    # Through GNOME, so the Quick Settings slider stays in sync; elsewhere UPower
-    /usr/bin/gdbus call --session --dest org.gnome.SettingsDaemon.Power \
-        --object-path /org/gnome/SettingsDaemon/Power \
-        --method org.freedesktop.DBus.Properties.Set \
-        org.gnome.SettingsDaemon.Power.Keyboard Brightness "<int32 $pct>" \
-        >/dev/null 2>&1 ||
+    # Through GNOME, so the Quick Settings slider stays in sync; elsewhere UPower.
+    # Without a keyboard GNOME accepts Set and does nothing, so check Get first.
+    { gnome_kbd Get | grep -q '<[0-9]' && gnome_kbd Set "<int32 $pct>" >/dev/null; } ||
     /usr/bin/gdbus call --system --dest org.freedesktop.UPower \
         --object-path /org/freedesktop/UPower/KbdBacklight \
         --method org.freedesktop.UPower.KbdBacklight.SetBrightness "$raw" \

@@ -13,8 +13,8 @@ kbd_dir=$tmp lid_file=$tmp/none light_file=$tmp/light power_file=$tmp/none
 # GNOME's keyboard brightness is a file, so writes from subshells are kept
 function gdbus {
     case "$*" in
-        *Properties.Get*Keyboard*) echo "(<$(< "$tmp/kbd")>,)" ;;
-        *Properties.Set*Keyboard*) local v=${*: -1}; v=${v#<int32 }; echo "${v%>}" > "$tmp/kbd" ;;
+        *Properties.Get*Keyboard*) [ -e "$tmp/not-ready" ] && return 1; echo "(<$(< "$tmp/kbd")>,)" ;;
+        *Properties.Set*Keyboard*) [ -e "$tmp/not-ready" ] && return 0; local v=${*: -1}; v=${v#<int32 }; echo "${v%>}" > "$tmp/kbd" ;;
         *GetIdletime*) echo "(uint64 $(( fake_idle * 1000 )),)" ;;
         *) return 1 ;;
     esac
@@ -51,7 +51,18 @@ check "$kbd_bias" -20 "bias untouched by GNOME's idle restore"
 light 0; update; fake_idle=20; slider 0; update     # GNOME blanks the lock screen
 check "$kbd_bias" -20 "GNOME's idle blanking is not a user change"
 
-echo 255 > "$tmp/max_brightness"; echo 128 > "$tmp/brightness"; slider -1
+ML_KBD_TIMEOUT=0; kbd_bias=0; fake_idle=0; slider "$kbd_level"; update
+fake_idle=240; slider 30; light 2; update; slider 50; fake_idle=0   # GNOME dims, then restores
+update; check "$kbd_bias" 0 "GNOME's undim after a light change is not a user change"
+ML_KBD_TIMEOUT=30
+
+# GNOME accepts Set but ignores it until it has found the keyboard
+echo 255 > "$tmp/max_brightness"; echo 0 > "$tmp/brightness"; touch "$tmp/not-ready"
+kbd_level=0; apply_kbd 50
+check "$(< "$tmp/brightness")" 127 "falls back when GNOME ignores the level"
+rm "$tmp/not-ready"
+
+echo 128 > "$tmp/brightness"; slider -1
 check "$(kbd_current)" 50 "falls back to sysfs when GNOME reports no keyboard"
 
 ambient=0;   check "$(screen_level)" 2 "screen floor"
