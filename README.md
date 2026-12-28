@@ -26,7 +26,7 @@ an offset on top of the ambient level. Without GNOME Shell the daemon writes sys
 The keyboard backlight is set through GNOME, so the Quick Settings slider follows it, falling back to
 UPower and sysfs elsewhere. Moving that slider sets an offset on top of the ambient level, and
 switching the keyboard off keeps it off until you raise it again; both last until you log out. It
-also turns off after `ML_KBD_TIMEOUT` seconds of inactivity.
+also turns off after `ML_KBD_TIMEOUT` seconds of inactivity (GNOME only).
 
 ## Dependencies
 
