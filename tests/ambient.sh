@@ -70,6 +70,21 @@ rmdir "$tmp/brightness"; rm "$tmp/not-ready"
 echo 128 > "$tmp/brightness"; slider -1
 check "$(kbd_current)" 50 "falls back to sysfs when GNOME reports no keyboard"
 
+function commit { commit_ambient "$1"; check "$ambient" "$2" "$3"; }
+ML_DIM_CONFIRMS=3 ML_BRIGHTEN_CONFIRMS=1 ambient=50 brighten_count=0 dim_count=0
+commit 53 50 "small change is ignored"
+commit 60 60 "brightening is immediate"
+commit 40 60 "dimming waits (1/3)"
+commit 40 60 "dimming waits (2/3)"
+commit 58 60 "a steady poll restarts the wait"
+commit 40 60 "dimming waits again (1/3)"
+commit 40 60 "dimming waits again (2/3)"
+commit 40 40 "dimming after 3 polls"
+ambient=98; commit 100 100 "full light is always reached"
+ambient=2; commit 0 2 "darkness waits (1/3)"; commit 0 2 "darkness waits (2/3)"
+commit 0 0 "darkness is always reached"
+
+
 ambient=0;   check "$(screen_level)" 2 "screen floor"
 ambient=50;  check "$(screen_level)" 51 "screen middle"
 ambient=100; check "$(screen_level)" 100 "screen ceiling"
