@@ -2,8 +2,6 @@
 set -e
 
 dir='/sys/class/backlight/intel_backlight'
-max=$(< "$dir/max_brightness")
-current=$(( ($(< "$dir/brightness") * 100 + max / 2) / max ))
 
 screen_help () {
     echo 'Usage: macbook-lighter-screen <OPTION> [PCT]'
@@ -49,13 +47,18 @@ need_number() {
     [[ "$1" =~ ^(0|[1-9][0-9]*)$ ]] || { echo "error: a numeric percentage without leading zeros is required"; screen_help; exit 1; }
 }
 
+# Before reading the backlight, so help works without the hardware
+if [[ $1 == -h || $1 == --help ]]; then screen_help; exit; fi
+
+max=$(< "$dir/max_brightness")
+current=$(( ($(< "$dir/brightness") * 100 + max / 2) / max ))
+
 case $1 in
     -i|--inc) need_number "$2"; screen_set $(( current + $2 )) ;;
     -d|--dec) need_number "$2"; screen_set $(( current - $2 )) ;;
     -s|--set) need_number "$2"; screen_set "$2" ;;
     -m|--min) screen_set 0 ;;
     -M|--max) screen_set 100 ;;
-    -h|--help) screen_help ;;
     *)
         echo "invalid options"
         screen_help

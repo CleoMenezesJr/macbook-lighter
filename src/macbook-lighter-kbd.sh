@@ -3,7 +3,6 @@ set -e
 
 # The daemon's kbd_current and apply_kbd, installed next to this script
 source "${BASH_SOURCE[0]/lighter-kbd/lighter-ambient}"
-kbd_level=$(kbd_current)
 
 kbd_help () {
     echo 'Usage: macbook-lighter-kbd <OPTION> [PCT]'
@@ -41,13 +40,17 @@ need_number() {
     [[ "$1" =~ ^(0|[1-9][0-9]*)$ ]] || { echo "error: a numeric percentage without leading zeros is required"; kbd_help; exit 1; }
 }
 
+# Before reading the backlight, so help works without the hardware
+if [[ $1 == -h || $1 == --help ]]; then kbd_help; exit; fi
+
+kbd_level=$(kbd_current)
+
 case $1 in
     -i|--inc) need_number "$2"; kbd_set $(( kbd_level + $2 )) ;;
     -d|--dec) need_number "$2"; kbd_set $(( kbd_level - $2 )) ;;
     -s|--set) need_number "$2"; kbd_set "$2" ;;
     -m|--min) kbd_set 0 ;;
     -M|--max) kbd_set 100 ;;
-    -h|--help) kbd_help ;;
     *)
         echo "invalid options"
         kbd_help
