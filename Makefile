@@ -24,7 +24,8 @@ install-service:
 	install -Dm644 macbook-lighter.service $(SYSTEMDUSERDIR)/macbook-lighter.service
 
 install-config:
-	install -Dm644 macbook-lighter.conf $(SYSCONFDIR)/macbook-lighter.conf
+	# Keep the user's settings on upgrade
+	test -e $(SYSCONFDIR)/macbook-lighter.conf || install -Dm644 macbook-lighter.conf $(SYSCONFDIR)/macbook-lighter.conf
 
 install-extension:
 	mkdir -p $(EXTENSIONDIR)
