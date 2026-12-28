@@ -46,7 +46,7 @@ screen_set() {
 }
 
 need_number() {
-    [[ "$1" =~ ^[0-9]+$ ]] || { echo "error: a numeric percentage is required"; screen_help; exit 1; }
+    [[ "$1" =~ ^(0|[1-9][0-9]*)$ ]] || { echo "error: a numeric percentage without leading zeros is required"; screen_help; exit 1; }
 }
 
 case $1 in

@@ -75,6 +75,7 @@ export tmp; export -f gdbus
 function kbd_cli { bash "$(dirname "$0")/../src/macbook-lighter-kbd.sh" "$@" >/dev/null 2>&1; }
 slider 40; kbd_cli --inc 20; check "$(< "$tmp/kbd")" 60 "cli: increase"
 kbd_cli --dec 90; check "$(< "$tmp/kbd")" 0 "cli: never below 0"
+kbd_cli --set 010; check "$?,$(< "$tmp/kbd")" 1,0 "cli: leading zeros are rejected, not read as octal"
 
 function commit { commit_ambient "$1"; check "$ambient" "$2" "$3"; }
 ML_DIM_CONFIRMS=3 ML_BRIGHTEN_CONFIRMS=1 ambient=50 brighten_count=0 dim_count=0
