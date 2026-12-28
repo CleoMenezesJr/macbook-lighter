@@ -60,7 +60,12 @@ ML_KBD_TIMEOUT=30
 echo 255 > "$tmp/max_brightness"; echo 0 > "$tmp/brightness"; touch "$tmp/not-ready"
 kbd_level=0; apply_kbd 50
 check "$(< "$tmp/brightness")" 127 "falls back when GNOME ignores the level"
-rm "$tmp/not-ready"
+
+# Nothing accepts the level (a directory, so the write fails for root too)
+rm "$tmp/brightness"; mkdir "$tmp/brightness"
+kbd_level=0; apply_kbd 50 2>/dev/null
+check "$kbd_level" 0 "a failed write is not remembered as applied"
+rmdir "$tmp/brightness"; rm "$tmp/not-ready"
 
 echo 128 > "$tmp/brightness"; slider -1
 check "$(kbd_current)" 50 "falls back to sysfs when GNOME reports no keyboard"

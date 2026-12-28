@@ -257,7 +257,7 @@ function apply_kbd {
             --object-path /org/freedesktop/UPower/KbdBacklight \
             --method org.freedesktop.UPower.KbdBacklight.SetBrightness "$raw" \
             >/dev/null 2>&1 || echo "$raw" > "$kbd_dir/brightness"
-    fi
+    fi || return   # not applied: keep kbd_level, or it looks like a user change
     kbd_level=$level
 }
 
