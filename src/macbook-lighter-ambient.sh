@@ -317,5 +317,5 @@ function main {
     done
 }
 
-# Run only when executed, so tests can source the functions.
-[[ ${BASH_SOURCE[0]} == "$0" ]] && main
+# Run only when executed: macbook-lighter-kbd and the tests source the functions.
+if [[ ${BASH_SOURCE[0]} == "$0" ]]; then main; fi

@@ -70,6 +70,12 @@ rmdir "$tmp/brightness"; rm "$tmp/not-ready"
 echo 128 > "$tmp/brightness"; slider -1
 check "$(kbd_current)" 50 "falls back to sysfs when GNOME reports no keyboard"
 
+# The CLI shares the daemon's keyboard code
+export tmp; export -f gdbus
+function kbd_cli { bash "$(dirname "$0")/../src/macbook-lighter-kbd.sh" "$@" >/dev/null 2>&1; }
+slider 40; kbd_cli --inc 20; check "$(< "$tmp/kbd")" 60 "cli: increase"
+kbd_cli --dec 90; check "$(< "$tmp/kbd")" 0 "cli: never below 0"
+
 function commit { commit_ambient "$1"; check "$ambient" "$2" "$3"; }
 ML_DIM_CONFIRMS=3 ML_BRIGHTEN_CONFIRMS=1 ambient=50 brighten_count=0 dim_count=0
 commit 53 50 "small change is ignored"
