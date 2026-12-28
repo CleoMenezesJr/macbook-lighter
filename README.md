@@ -54,6 +54,13 @@ Then enable and start the daemon as a **user service**:
 systemctl --user enable --now macbook-lighter
 ```
 
+On GNOME, also enable the extension; without it the screen brightness is not adjusted. Log out and
+back in first, so GNOME Shell finds it:
+
+```bash
+gnome-extensions enable macbook-lighter@cleomenezesjr.github.io
+```
+
 ### Immutable / Bootc Systems Integration
 
 For systems like Fedora Silverblue or `bootc` based images, you can bake `macbook-lighter` directly into your image. In your `Containerfile`/`Dockerfile`, add:
