@@ -84,6 +84,10 @@ ambient=98; commit 100 100 "full light is always reached"
 ambient=2; commit 0 2 "darkness waits (1/3)"; commit 0 2 "darkness waits (2/3)"
 commit 0 0 "darkness is always reached"
 
+ML_DIM_CONFIRMS=1; light 8; update; check "$ambient" 100 "full light"
+rm "$light_file"; update 2>/dev/null; check "$ambient" 100 "a failed sensor read is not darkness"
+ambient=-1 smoothed="" kbd_level=0; slider 0
+update 2>/dev/null; check "$ambient,$(< "$tmp/kbd")" -1,0 "nothing is set before the first reading"
 
 ambient=0;   check "$(screen_level)" 2 "screen floor"
 ambient=50;  check "$(screen_level)" 51 "screen middle"

@@ -84,6 +84,7 @@ function sample_light {
         (( i < ML_SENSOR_SAMPLES - 1 )) && sleep "$ML_SENSOR_SAMPLE_DELAY"
     done
     median=$(printf '%s\n' "${samples[@]}" | sort -n | sed -n "$(( ML_SENSOR_SAMPLES / 2 + 1 ))p")
+    [ -n "$median" ] || return 1   # failed reads are not darkness
 
     if [ -z "$smoothed" ]; then
         smoothed=$median
@@ -277,8 +278,8 @@ function update {
         return
     fi
 
-    sample_light
-    commit_ambient "$(ambient_level)" && log "ambient: $ambient% (sensor $smoothed)"
+    sample_light && commit_ambient "$(ambient_level)" && log "ambient: $ambient% (sensor $smoothed)"
+    (( ambient < 0 )) && return   # no reading yet
 
     $ML_AUTO_SCREEN && apply_screen "$(screen_level)"
 
