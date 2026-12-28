@@ -3,7 +3,7 @@ set -e
 
 dir='/sys/class/backlight/intel_backlight'
 max=$(< "$dir/max_brightness")
-current=$(( $(< "$dir/brightness") * 100 / max ))
+current=$(( ($(< "$dir/brightness") * 100 + max / 2) / max ))
 
 screen_help () {
     echo 'Usage: macbook-lighter-screen <OPTION> [PCT]'
