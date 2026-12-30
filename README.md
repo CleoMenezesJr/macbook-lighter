@@ -61,6 +61,13 @@ back in first, so GNOME Shell finds it:
 gnome-extensions enable macbook-lighter@cleomenezesjr.github.io
 ```
 
+Turn off GNOME's own automatic brightness too. It adjusts the same backlight from the same kind of
+sensor, so with both on the screen can sit at a different level than the slider shows:
+
+```bash
+gsettings set org.gnome.settings-daemon.plugins.power ambient-enabled false
+```
+
 ### Immutable / Bootc Systems Integration
 
 For systems like Fedora Silverblue or `bootc` based images, you can bake `macbook-lighter` directly into your image. In your `Containerfile`/`Dockerfile`, add:
